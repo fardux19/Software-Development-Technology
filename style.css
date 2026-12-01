@@ -1,45 +1,108 @@
-body { 
+body {
   font-family: sans-serif;
-  max-width: 520px;
-  margin: 40px auto;
+  max-width: 900px;
+  margin: 30px auto;
   padding: 0 16px;
-  transition: 0.2s; 
+  background: #f5f6f8;
+  color: #1f2937;
 }
 
-body.dark {
-  background: #1e293b; 
-  color: #f8fafc; }
-
-.controls { 
+form {
   display: flex;
-  gap: 8px; 
-  margin: 16px 0; }
-
-input { 
-  flex: 1; 
-  padding: 8px; }
-
-button { 
-  padding: 8px 12px; 
-  cursor: pointer; }
-
-ul { 
-  list-style: none; 
-  padding: 0; }
-
-li { 
-  display: flex; 
-  justify-content: space-between; 
-  align-items: center; 
-  padding: 8px; 
-  border-bottom: 1px solid #cbd5e1; 
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
-.task-text { 
-  cursor: pointer; 
+input {
+  flex: 1;
+  padding: 8px;
+  font-size: 16px;
 }
 
-.done .task-text { 
-  text-decoration: line-through; 
-  opacity: 0.55; 
+button {
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.status {
+  color: #2563eb;
+}
+
+.error {
+  color: #b91c1c;
+  background: #fee2e2;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+
+.history__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history h2 {
+  font-size: 18px;
+}
+
+#history {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+  min-height: 20px;
+}
+
+.history-btn {
+  background: #e0e7ff;
+  border: 1px solid #a5b4fc;
+  border-radius: 14px;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.card img,
+.card .no-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.card .no-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e5e7eb;
+  color: #6b7280;
+}
+
+.card__body {
+  padding: 10px 12px;
+}
+
+.card__body h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.card__body p {
+  margin: 2px 0;
+  font-size: 14px;
 }
