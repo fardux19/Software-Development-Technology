@@ -1,0 +1,45 @@
+body { 
+  font-family: sans-serif;
+  max-width: 520px;
+  margin: 40px auto;
+  padding: 0 16px;
+  transition: 0.2s; 
+}
+
+body.dark {
+  background: #1e293b; 
+  color: #f8fafc; }
+
+.controls { 
+  display: flex;
+  gap: 8px; 
+  margin: 16px 0; }
+
+input { 
+  flex: 1; 
+  padding: 8px; }
+
+button { 
+  padding: 8px 12px; 
+  cursor: pointer; }
+
+ul { 
+  list-style: none; 
+  padding: 0; }
+
+li { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center; 
+  padding: 8px; 
+  border-bottom: 1px solid #cbd5e1; 
+}
+
+.task-text { 
+  cursor: pointer; 
+}
+
+.done .task-text { 
+  text-decoration: line-through; 
+  opacity: 0.55; 
+}
