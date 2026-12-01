@@ -1,222 +1,227 @@
-const API_URL = 'https://jsonplaceholder.typicode.com/posts';
-const FAVORITES_KEY = 'favorite-posts';
+const API_URL = 'https://dummyjson.com/users';
+const LIMIT = 6;
 
-const postsEl = document.querySelector('#posts');
-const statusEl = document.querySelector('#status');
-const errorEl = document.querySelector('#error');
-const form = document.querySelector('#post-form');
-const titleInput = document.querySelector('#title');
-const bodyInput = document.querySelector('#body');
-const titleError = document.querySelector('#title-error');
-const bodyError = document.querySelector('#body-error');
-const submitBtn = document.querySelector('#submit-btn');
-const formMessage = document.querySelector('#form-message');
+const searchInput = document.querySelector('#search');
+const messageEl = document.querySelector('#message');
+const listEl = document.querySelector('#list');
+const loadMoreBtn = document.querySelector('#load-more');
 
-let favorites = loadFavorites();
+let skip = 0;
+let total = 0;
+let timerId;
+let searchRequestId = 0;
 
-async function getPosts() {
-  const response = await fetch(`${API_URL}?_limit=10`);
+async function request(url) {
+  const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Не удалось загрузить посты (код ${response.status})`);
+    throw new Error(`Ошибка сервера: ${response.status}`);
   }
   return response.json();
 }
 
-async function createPost(title, body) {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, body, userId: 1 }),
+function getUsers(skipValue) {
+  return request(`${API_URL}?limit=${LIMIT}&skip=${skipValue}`);
+}
+
+function searchUsers(query) {
+  return request(`${API_URL}/search?q=${encodeURIComponent(query)}`);
+}
+
+function getUser(id) {
+  return request(`${API_URL}/${id}`);
+}
+
+function createUserElement(user) {
+  const div = document.createElement('div');
+  div.className = 'user';
+  div.dataset.id = user.id;
+
+  const img = document.createElement('img');
+  img.src = user.image;
+  img.alt = `${user.firstName} ${user.lastName}`;
+  img.width = 50;
+
+  const info = document.createElement('div');
+
+  const name = document.createElement('p');
+  const strong = document.createElement('strong');
+  strong.textContent = `${user.firstName} ${user.lastName}`;
+  name.append(strong);
+
+  const email = document.createElement('p');
+  email.textContent = user.email;
+
+  const city = document.createElement('p');
+  city.textContent = `Город: ${user.address?.city ?? '—'}`;
+
+  info.append(name, email, city);
+  div.append(img, info);
+  return div;
+}
+
+function appendUsers(users) {
+  listEl.append(...users.map(createUserElement));
+}
+
+function showMessage(text) {
+  messageEl.textContent = text;
+}
+
+function updateLoadMoreButton() {
+  loadMoreBtn.hidden = skip >= total;
+}
+
+async function loadUsers() {
+  loadMoreBtn.disabled = true;
+  loadMoreBtn.textContent = 'Загрузка...';
+  showMessage('');
+  try {
+    const data = await getUsers(skip);
+    total = data.total;
+    appendUsers(data.users);
+    skip += LIMIT;
+    updateLoadMoreButton();
+  } catch (error) {
+    showMessage(`Не удалось загрузить пользователей. ${error.message}`);
+  } finally {
+    loadMoreBtn.disabled = false;
+    loadMoreBtn.textContent = 'Загрузить ещё';
+  }
+}
+
+function resetList() {
+  listEl.replaceChildren();
+  skip = 0;
+  total = 0;
+}
+
+async function runSearch(query) {
+  const requestId = ++searchRequestId;
+  resetList();
+
+  if (query === '') {
+    loadMoreBtn.hidden = false;
+    await loadUsers();
+    return;
+  }
+
+  loadMoreBtn.hidden = true;
+  showMessage('Загрузка...');
+  try {
+    const data = await searchUsers(query);
+    if (requestId !== searchRequestId) return;
+    showMessage(data.users.length === 0 ? 'Пользователи не найдены' : '');
+    appendUsers(data.users);
+  } catch (error) {
+    if (requestId !== searchRequestId) return;
+    showMessage(`Ошибка поиска. ${error.message}`);
+  }
+}
+
+function openModal() {
+  const overlay = document.createElement('div');
+  Object.assign(overlay.style, {
+    position: 'fixed',
+    inset: '0',
+    background: 'rgba(0, 0, 0, 0.5)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: '1000'
   });
-  if (response.status !== 201) {
-    throw new Error(`Пост не создан (код ${response.status})`);
+
+  const box = document.createElement('div');
+  Object.assign(box.style, {
+    background: '#fff',
+    padding: '20px',
+    borderRadius: '6px',
+    maxWidth: '420px',
+    width: '90%',
+    position: 'relative'
+  });
+
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '×';
+  Object.assign(closeBtn.style, {
+    position: 'absolute',
+    top: '10px',
+    right: '10px',
+    cursor: 'pointer'
+  });
+
+  const content = document.createElement('div');
+  content.textContent = 'Загрузка...';
+
+  function onKeydown(event) {
+    if (event.key === 'Escape') close();
   }
-  return response.json();
+
+  function close() {
+    overlay.remove();
+    document.removeEventListener('keydown', onKeydown);
+  }
+
+  closeBtn.addEventListener('click', close);
+
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay) close();
+  });
+
+  document.addEventListener('keydown', onKeydown);
+
+  box.append(closeBtn, content);
+  overlay.append(box);
+  document.body.append(overlay);
+
+  return { content, close };
 }
 
-async function deletePost(id) {
-  const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
-  if (!response.ok) {
-    throw new Error(`Пост не удалён (код ${response.status})`);
-  }
+function createRow(label, value) {
+  const p = document.createElement('p');
+  const b = document.createElement('b');
+  b.textContent = `${label}: `;
+  p.append(b, value ?? '—');
+  return p;
 }
 
-function loadFavorites() {
+async function showUserDetails(id) {
+  const modal = openModal();
   try {
-    const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY));
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
+    const user = await getUser(id);
+    const title = document.createElement('h2');
+    title.textContent = `${user.firstName} ${user.lastName}`;
 
-function saveFavorites() {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
-}
+    const address = user.address
+      ? `${user.address.country}, ${user.address.city}, ${user.address.address}`
+      : '—';
 
-function toggleFavorite(id) {
-  if (favorites.includes(id)) {
-    favorites = favorites.filter((favId) => favId !== id);
-  } else {
-    favorites.push(id);
-  }
-  saveFavorites();
-  return favorites.includes(id);
-}
-
-function createPostElement(post) {
-  const article = document.createElement('article');
-  article.className = 'post';
-  article.dataset.id = post.id;
-
-  const title = document.createElement('h3');
-  title.textContent = post.title;
-
-  const text = document.createElement('p');
-  text.textContent = post.body;
-
-  const actions = document.createElement('div');
-  actions.className = 'post__actions';
-
-  const favBtn = document.createElement('button');
-  favBtn.type = 'button';
-  favBtn.className = 'fav-btn';
-  favBtn.dataset.action = 'favorite';
-  favBtn.dataset.id = post.id;
-  setFavoriteButtonState(favBtn, favorites.includes(post.id));
-
-  const deleteBtn = document.createElement('button');
-  deleteBtn.type = 'button';
-  deleteBtn.className = 'delete-btn';
-  deleteBtn.dataset.action = 'delete';
-  deleteBtn.dataset.id = post.id;
-  deleteBtn.textContent = 'Удалить';
-
-  actions.append(favBtn, deleteBtn);
-  article.append(title, text, actions);
-  return article;
-}
-
-function setFavoriteButtonState(button, isFavorite) {
-  button.classList.toggle('active', isFavorite);
-  button.textContent = isFavorite ? '★ В избранном' : '☆ В избранное';
-}
-
-function renderPosts(posts) {
-  postsEl.replaceChildren(...posts.map(createPostElement));
-}
-
-function showError(message) {
-  errorEl.textContent = message;
-  errorEl.hidden = false;
-}
-
-function hideError() {
-  errorEl.hidden = true;
-  errorEl.textContent = '';
-}
-
-function setFieldError(input, errorEl, message) {
-  errorEl.textContent = message;
-  input.classList.toggle('invalid', message !== '');
-}
-
-function validateForm(title, body) {
-  let isValid = true;
-
-  if (title === '') {
-    setFieldError(titleInput, titleError, 'Введите заголовок');
-    isValid = false;
-  } else if (title.length < 3) {
-    setFieldError(titleInput, titleError, 'Заголовок должен быть не короче 3 символов');
-    isValid = false;
-  } else {
-    setFieldError(titleInput, titleError, '');
-  }
-
-  if (body === '') {
-    setFieldError(bodyInput, bodyError, 'Введите текст поста');
-    isValid = false;
-  } else if (body.length < 10) {
-    setFieldError(bodyInput, bodyError, 'Текст должен быть не короче 10 символов');
-    isValid = false;
-  } else {
-    setFieldError(bodyInput, bodyError, '');
-  }
-
-  return isValid;
-}
-
-async function loadPosts() {
-  statusEl.hidden = false;
-  hideError();
-  try {
-    const posts = await getPosts();
-    renderPosts(posts);
+    modal.content.textContent = '';
+    modal.content.append(
+      title,
+      createRow('Телефон', user.phone),
+      createRow('Возраст', String(user.age)),
+      createRow('Компания', user.company?.name),
+      createRow('Должность', user.company?.title),
+      createRow('Адрес', address)
+    );
   } catch (error) {
-    showError(error.message === 'Failed to fetch'
-      ? 'Нет соединения с сервером. Проверьте интернет и обновите страницу.'
-      : error.message);
-  } finally {
-    statusEl.hidden = true;
+    modal.content.textContent = `Не удалось загрузить данные пользователя. ${error.message}`;
   }
 }
 
-async function handleSubmit(event) {
-  event.preventDefault();
-  formMessage.textContent = '';
+loadMoreBtn.addEventListener('click', loadUsers);
 
-  const title = titleInput.value.trim();
-  const body = bodyInput.value.trim();
-  if (!validateForm(title, body)) return;
+searchInput.addEventListener('input', () => {
+  clearTimeout(timerId);
+  timerId = setTimeout(() => {
+    runSearch(searchInput.value.trim());
+  }, 400);
+});
 
-  submitBtn.disabled = true;
-  submitBtn.textContent = 'Публикация...';
-  try {
-    const newPost = await createPost(title, body);
-    newPost.id = Date.now();
-    postsEl.prepend(createPostElement(newPost));
-    form.reset();
-    formMessage.textContent = 'Пост опубликован!';
-  } catch (error) {
-    showError(error.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Опубликовать';
-  }
-}
+listEl.addEventListener('click', (event) => {
+  const userEl = event.target.closest('[data-id]');
+  if (!userEl) return;
+  showUserDetails(userEl.dataset.id);
+});
 
-async function handlePostsClick(event) {
-  const button = event.target.closest('button');
-  if (!button || !postsEl.contains(button)) return;
-
-  const id = Number(button.dataset.id);
-  const action = button.dataset.action;
-
-  if (action === 'favorite') {
-    const isFavorite = toggleFavorite(id);
-    setFavoriteButtonState(button, isFavorite);
-  }
-
-  if (action === 'delete') {
-    button.disabled = true;
-    button.textContent = 'Удаление...';
-    try {
-      await deletePost(id);
-      button.closest('.post').remove();
-      if (favorites.includes(id)) toggleFavorite(id);
-    } catch (error) {
-      showError(error.message);
-      button.disabled = false;
-      button.textContent = 'Удалить';
-    }
-  }
-}
-
-titleInput.addEventListener('input', () => setFieldError(titleInput, titleError, ''));
-bodyInput.addEventListener('input', () => setFieldError(bodyInput, bodyError, ''));
-
-form.addEventListener('submit', handleSubmit);
-postsEl.addEventListener('click', handlePostsClick);
-
-loadPosts();
+loadUsers();

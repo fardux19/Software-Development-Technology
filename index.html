@@ -3,35 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Посты — JSONPlaceholder</title>
+  <title>Справочник пользователей</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <h1>Посты</h1>
+  <h1>Справочник пользователей</h1>
 
-  <form id="post-form" novalidate>
-    <h2>Новый пост</h2>
-
-    <div class="field">
-      <label for="title">Заголовок</label>
-      <input id="title" name="title" type="text">
-      <p class="field-error" id="title-error"></p>
-    </div>
-
-    <div class="field">
-      <label for="body">Текст</label>
-      <textarea id="body" name="body" rows="4"></textarea>
-      <p class="field-error" id="body-error"></p>
-    </div>
-
-    <button id="submit-btn" type="submit">Опубликовать</button>
-    <p class="form-message" id="form-message"></p>
-  </form>
-
-  <p id="status" class="status" hidden>Загрузка...</p>
-  <div id="error" class="error" hidden></div>
-
-  <div id="posts" class="posts"></div>
+  <input id="search" type="text" placeholder="Поиск по имени...">
+  <div id="message"></div>
+  <div id="list"></div>
+  <button id="load-more" type="button">Загрузить ещё</button>
 </body>
 </html>
