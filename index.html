@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Каталог товаров</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Каталог товаров</h1>
+
+  <!-- Фильтры -->
+  <div class="filters">
+    <input type="text" id="search" placeholder="Поиск по названию">
+
+    <select id="category-filter">
+      <option value="">Все</option>
+    </select>
+
+    <select id="sort">
+      <option value="">Без сортировки</option>
+      <option value="price-asc">Цена ↑</option>
+      <option value="price-desc">Цена ↓</option>
+      <option value="rating-asc">Рейтинг ↑</option>
+      <option value="rating-desc">Рейтинг ↓</option>
+    </select>
+
+    <label>
+      <input type="checkbox" id="only-fav"> Только избранное
+    </label>
+
+    <button type="button" id="reset-btn">Сбросить фильтры</button>
+  </div>
+  <p id="categories-status" class="error"></p>
+
+  <!-- Форма добавления -->
+  <form id="add-form" novalidate>
+    <h2>Добавить товар</h2>
+
+    <label>Название
+      <input type="text" name="title">
+    </label>
+    <p class="error" id="title-error"></p>
+
+    <label>Цена
+      <input type="number" name="price" step="0.01">
+    </label>
+    <p class="error" id="price-error"></p>
+
+    <label>Категория
+      <select name="category" id="form-category"></select>
+    </label>
+
+    <label>Описание
+      <textarea name="description" rows="3"></textarea>
+    </label>
+    <p class="error" id="description-error"></p>
+
+    <button type="submit" id="add-btn">Добавить</button>
+    <p id="form-message"></p>
+  </form>
+
+  <!-- Список товаров -->
+  <div id="status"></div>
+  <div id="product-list" class="product-list"></div>
+  <button type="button" id="load-more" class="load-more" hidden>Загрузить ещё</button>
+
+  <!-- Модальное окно -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-window">
+      <button type="button" id="modal-close" class="modal-close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
