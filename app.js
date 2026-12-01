@@ -1,77 +1,109 @@
-const API_URL = 'https://rickandmortyapi.com/api/character/?name=';
-const HISTORY_KEY = 'rm-search-history';
-const MAX_HISTORY = 5;
+const API_URL = 'https://jsonplaceholder.typicode.com/posts';
+const FAVORITES_KEY = 'favorite-posts';
 
-const form = document.querySelector('#search-form');
-const input = document.querySelector('#search-input');
-const searchBtn = document.querySelector('#search-btn');
+const postsEl = document.querySelector('#posts');
 const statusEl = document.querySelector('#status');
 const errorEl = document.querySelector('#error');
-const historyEl = document.querySelector('#history');
-const clearHistoryBtn = document.querySelector('#clear-history');
-const resultsEl = document.querySelector('#results');
+const form = document.querySelector('#post-form');
+const titleInput = document.querySelector('#title');
+const bodyInput = document.querySelector('#body');
+const titleError = document.querySelector('#title-error');
+const bodyError = document.querySelector('#body-error');
+const submitBtn = document.querySelector('#submit-btn');
+const formMessage = document.querySelector('#form-message');
 
-let history = loadHistory();
+let favorites = loadFavorites();
 
-async function fetchCharacters(query) {
-  const response = await fetch(API_URL + encodeURIComponent(query));
-
-  if (response.status === 404) {
-    throw new Error(`По запросу «${query}» ничего не найдено`);
-  }
+async function getPosts() {
+  const response = await fetch(`${API_URL}?_limit=10`);
   if (!response.ok) {
-    throw new Error(`Ошибка сервера: ${response.status}`);
+    throw new Error(`Не удалось загрузить посты (код ${response.status})`);
   }
-
-  const data = await response.json();
-  if (!data.results || data.results.length === 0) {
-    throw new Error(`По запросу «${query}» ничего не найдено`);
-  }
-  return data.results;
+  return response.json();
 }
 
-function createCard(character) {
-  const card = document.createElement('article');
-  card.className = 'card';
-
-  if (character.image) {
-    const img = document.createElement('img');
-    img.src = character.image;
-    img.alt = character.name;
-    card.append(img);
-  } else {
-    const placeholder = document.createElement('div');
-    placeholder.className = 'no-image';
-    placeholder.textContent = 'Нет фото';
-    card.append(placeholder);
+async function createPost(title, body) {
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, body, userId: 1 }),
+  });
+  if (response.status !== 201) {
+    throw new Error(`Пост не создан (код ${response.status})`);
   }
+  return response.json();
+}
 
-  const body = document.createElement('div');
-  body.className = 'card__body';
+async function deletePost(id) {
+  const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+  if (!response.ok) {
+    throw new Error(`Пост не удалён (код ${response.status})`);
+  }
+}
+
+function loadFavorites() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveFavorites() {
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+}
+
+function toggleFavorite(id) {
+  if (favorites.includes(id)) {
+    favorites = favorites.filter((favId) => favId !== id);
+  } else {
+    favorites.push(id);
+  }
+  saveFavorites();
+  return favorites.includes(id);
+}
+
+function createPostElement(post) {
+  const article = document.createElement('article');
+  article.className = 'post';
+  article.dataset.id = post.id;
 
   const title = document.createElement('h3');
-  title.textContent = character.name;
+  title.textContent = post.title;
 
-  const status = document.createElement('p');
-  status.textContent = `Статус: ${character.status}`;
+  const text = document.createElement('p');
+  text.textContent = post.body;
 
-  const species = document.createElement('p');
-  species.textContent = `Раса: ${character.species}`;
+  const actions = document.createElement('div');
+  actions.className = 'post__actions';
 
-  const gender = document.createElement('p');
-  gender.textContent = `Пол: ${character.gender}`;
+  const favBtn = document.createElement('button');
+  favBtn.type = 'button';
+  favBtn.className = 'fav-btn';
+  favBtn.dataset.action = 'favorite';
+  favBtn.dataset.id = post.id;
+  setFavoriteButtonState(favBtn, favorites.includes(post.id));
 
-  const location = document.createElement('p');
-  location.textContent = `Локация: ${character.location?.name ?? '—'}`;
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'delete-btn';
+  deleteBtn.dataset.action = 'delete';
+  deleteBtn.dataset.id = post.id;
+  deleteBtn.textContent = 'Удалить';
 
-  body.append(title, status, species, gender, location);
-  card.append(body);
-  return card;
+  actions.append(favBtn, deleteBtn);
+  article.append(title, text, actions);
+  return article;
 }
 
-function renderResults(characters) {
-  const cards = characters.slice(0, 6).map(createCard);
-  resultsEl.replaceChildren(...cards);
+function setFavoriteButtonState(button, isFavorite) {
+  button.classList.toggle('active', isFavorite);
+  button.textContent = isFavorite ? '★ В избранном' : '☆ В избранное';
+}
+
+function renderPosts(posts) {
+  postsEl.replaceChildren(...posts.map(createPostElement));
 }
 
 function showError(message) {
@@ -80,89 +112,111 @@ function showError(message) {
 }
 
 function hideError() {
-  errorEl.textContent = '';
   errorEl.hidden = true;
+  errorEl.textContent = '';
 }
 
-function setLoading(isLoading) {
-  statusEl.hidden = !isLoading;
-  searchBtn.disabled = isLoading;
+function setFieldError(input, errorEl, message) {
+  errorEl.textContent = message;
+  input.classList.toggle('invalid', message !== '');
 }
 
-function loadHistory() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY));
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
+function validateForm(title, body) {
+  let isValid = true;
+
+  if (title === '') {
+    setFieldError(titleInput, titleError, 'Введите заголовок');
+    isValid = false;
+  } else if (title.length < 3) {
+    setFieldError(titleInput, titleError, 'Заголовок должен быть не короче 3 символов');
+    isValid = false;
+  } else {
+    setFieldError(titleInput, titleError, '');
   }
+
+  if (body === '') {
+    setFieldError(bodyInput, bodyError, 'Введите текст поста');
+    isValid = false;
+  } else if (body.length < 10) {
+    setFieldError(bodyInput, bodyError, 'Текст должен быть не короче 10 символов');
+    isValid = false;
+  } else {
+    setFieldError(bodyInput, bodyError, '');
+  }
+
+  return isValid;
 }
 
-function saveHistory() {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-}
-
-function addToHistory(query) {
-  const normalized = query.toLowerCase();
-  history = history.filter((item) => item.toLowerCase() !== normalized);
-  history.unshift(query);
-  history = history.slice(0, MAX_HISTORY);
-  saveHistory();
-  renderHistory();
-}
-
-function renderHistory() {
-  const buttons = history.map((query) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'history-btn';
-    btn.dataset.query = query;
-    btn.textContent = query;
-    return btn;
-  });
-  historyEl.replaceChildren(...buttons);
-  clearHistoryBtn.hidden = history.length === 0;
-}
-
-async function search(query) {
-  setLoading(true);
+async function loadPosts() {
+  statusEl.hidden = false;
   hideError();
-
   try {
-    const characters = await fetchCharacters(query);
-    renderResults(characters);
-    addToHistory(query);
+    const posts = await getPosts();
+    renderPosts(posts);
   } catch (error) {
-    resultsEl.replaceChildren();
     showError(error.message === 'Failed to fetch'
-      ? 'Не удалось подключиться к серверу. Проверьте интернет.'
+      ? 'Нет соединения с сервером. Проверьте интернет и обновите страницу.'
       : error.message);
   } finally {
-    setLoading(false);
+    statusEl.hidden = true;
   }
 }
 
-form.addEventListener('submit', (event) => {
+async function handleSubmit(event) {
   event.preventDefault();
-  const query = input.value.trim();
-  if (query === '') {
-    input.value = '';
-    return;
+  formMessage.textContent = '';
+
+  const title = titleInput.value.trim();
+  const body = bodyInput.value.trim();
+  if (!validateForm(title, body)) return;
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Публикация...';
+  try {
+    const newPost = await createPost(title, body);
+    newPost.id = Date.now();
+    postsEl.prepend(createPostElement(newPost));
+    form.reset();
+    formMessage.textContent = 'Пост опубликован!';
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Опубликовать';
   }
-  search(query);
-});
+}
 
-historyEl.addEventListener('click', (event) => {
-  const btn = event.target.closest('.history-btn');
-  if (!btn) return;
-  input.value = btn.dataset.query;
-  search(btn.dataset.query);
-});
+async function handlePostsClick(event) {
+  const button = event.target.closest('button');
+  if (!button || !postsEl.contains(button)) return;
 
-clearHistoryBtn.addEventListener('click', () => {
-  history = [];
-  saveHistory();
-  renderHistory();
-});
+  const id = Number(button.dataset.id);
+  const action = button.dataset.action;
 
-renderHistory();
+  if (action === 'favorite') {
+    const isFavorite = toggleFavorite(id);
+    setFavoriteButtonState(button, isFavorite);
+  }
+
+  if (action === 'delete') {
+    button.disabled = true;
+    button.textContent = 'Удаление...';
+    try {
+      await deletePost(id);
+      button.closest('.post').remove();
+      if (favorites.includes(id)) toggleFavorite(id);
+    } catch (error) {
+      showError(error.message);
+      button.disabled = false;
+      button.textContent = 'Удалить';
+    }
+  }
+}
+
+titleInput.addEventListener('input', () => setFieldError(titleInput, titleError, ''));
+bodyInput.addEventListener('input', () => setFieldError(bodyInput, bodyError, ''));
+
+form.addEventListener('submit', handleSubmit);
+postsEl.addEventListener('click', handlePostsClick);
+
+loadPosts();

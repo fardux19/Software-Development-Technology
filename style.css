@@ -1,6 +1,6 @@
 body {
   font-family: sans-serif;
-  max-width: 900px;
+  max-width: 760px;
   margin: 30px auto;
   padding: 0 16px;
   background: #f5f6f8;
@@ -8,25 +8,62 @@ body {
 }
 
 form {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  background: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-input {
-  flex: 1;
+form h2 {
+  margin-top: 0;
+}
+
+.field {
+  margin-bottom: 10px;
+}
+
+.field label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
   padding: 8px;
-  font-size: 16px;
+  font: inherit;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.field .invalid {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.field-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin: 4px 0 0;
+  min-height: 16px;
+}
+
+.form-message {
+  color: #15803d;
+  margin: 8px 0 0;
 }
 
 button {
-  padding: 8px 14px;
+  padding: 6px 12px;
   cursor: pointer;
 }
 
 button:disabled {
-  cursor: not-allowed;
   opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .status {
@@ -36,73 +73,37 @@ button:disabled {
 .error {
   color: #b91c1c;
   background: #fee2e2;
-  padding: 8px 12px;
+  padding: 10px 12px;
   border-radius: 6px;
 }
 
-.history__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.history h2 {
-  font-size: 18px;
-}
-
-#history {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 20px;
-  min-height: 20px;
-}
-
-.history-btn {
-  background: #e0e7ff;
-  border: 1px solid #a5b4fc;
-  border-radius: 14px;
-}
-
-.results {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-}
-
-.card {
+.post {
   background: #fff;
+  padding: 12px 16px;
   border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-.card img,
-.card .no-image {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  display: block;
-}
-
-.card .no-image {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #e5e7eb;
-  color: #6b7280;
-}
-
-.card__body {
-  padding: 10px 12px;
-}
-
-.card__body h3 {
+.post h3 {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 17px;
 }
 
-.card__body p {
-  margin: 2px 0;
-  font-size: 14px;
+.post p {
+  margin: 0 0 10px;
+}
+
+.post__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.fav-btn.active {
+  background: #facc15;
+  border-color: #ca8a04;
+}
+
+.delete-btn {
+  color: #b91c1c;
 }
