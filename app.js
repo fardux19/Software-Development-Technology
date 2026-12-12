@@ -1,227 +1,150 @@
-const API_URL = 'https://dummyjson.com/users';
-const LIMIT = 6;
+const SAMPLE_TEXT = `<div>   Привет!   Срочная  РЕКЛАМА нового курса. </div>
+Контакты менеджера: ivan.petrov@example.com, support@shop-test.ru (дубль: ivan.petrov@example.com).
+Телефоны: +7 (999) 123-45-67, 8-800-555-35-35 и +7 905 111 22 33.
 
-const searchInput = document.querySelector('#search');
-const messageEl = document.querySelector('#message');
-const listEl = document.querySelector('#list');
-const loadMoreBtn = document.querySelector('#load-more');
 
-let skip = 0;
-let total = 0;
-let timerId;
-let searchRequestId = 0;
 
-async function request(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Ошибка сервера: ${response.status}`);
+<p>Ссылки:</p> https://developer.mozilla.org/ru/docs/Web/JavaScript и http://example.org/promo?id=42
+Цены: базовый тариф 1500 ₽, расширенный 4 990 руб., скидка 250$ только сегодня!
+Это не спам, всё абсолютно Бесплатно!`;
+
+// ========== Регулярные выражения ==========
+const PATTERNS = {
+  email: /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}/g,
+  url: /https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)]/g,
+  phone: /(?:\+7|\b8)[\s(-]*\d{3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}(?!\d)/g,
+  price: /\b\d+(?:[  ]\d{3})*(?:[.,]\d+)?\s?(?:₽|руб\.?|\$)/g,
+};
+
+const CATEGORIES = [
+  { key: 'email', title: 'Email' },
+  { key: 'phone', title: 'Телефоны' },
+  { key: 'url', title: 'Ссылки' },
+  { key: 'price', title: 'Цены' },
+];
+
+const STOP_WORDS = /реклама|спам|бесплатно/gi;
+
+// ========== Элементы страницы ==========
+const sourceEl = document.getElementById('source');
+const entitiesEl = document.getElementById('entities');
+const cleanedEl = document.getElementById('cleaned');
+const statsEl = document.getElementById('stats');
+const searchEl = document.getElementById('search');
+const caseEl = document.getElementById('case-sensitive');
+const counterEl = document.getElementById('counter');
+const previewEl = document.getElementById('preview');
+
+// ========== 1. Парсинг ==========
+function unique(list) {
+  return [...new Set(list)];
+}
+
+function parseEntities(text) {
+  const result = {};
+  for (const { key } of CATEGORIES) {
+    const found = text.match(PATTERNS[key]) || [];
+    result[key] = unique(found.map((item) => item.trim()));
   }
-  return response.json();
+  return result;
 }
 
-function getUsers(skipValue) {
-  return request(`${API_URL}?limit=${LIMIT}&skip=${skipValue}`);
-}
+function renderEntities(entities) {
+  entitiesEl.textContent = '';
+  for (const { key, title } of CATEGORIES) {
+    const items = entities[key];
+    const block = document.createElement('div');
+    block.className = 'entity-block';
 
-function searchUsers(query) {
-  return request(`${API_URL}/search?q=${encodeURIComponent(query)}`);
-}
+    const heading = document.createElement('h3');
+    heading.textContent = `${title} (${items.length})`;
+    block.append(heading);
 
-function getUser(id) {
-  return request(`${API_URL}/${id}`);
-}
-
-function createUserElement(user) {
-  const div = document.createElement('div');
-  div.className = 'user';
-  div.dataset.id = user.id;
-
-  const img = document.createElement('img');
-  img.src = user.image;
-  img.alt = `${user.firstName} ${user.lastName}`;
-  img.width = 50;
-
-  const info = document.createElement('div');
-
-  const name = document.createElement('p');
-  const strong = document.createElement('strong');
-  strong.textContent = `${user.firstName} ${user.lastName}`;
-  name.append(strong);
-
-  const email = document.createElement('p');
-  email.textContent = user.email;
-
-  const city = document.createElement('p');
-  city.textContent = `Город: ${user.address?.city ?? '—'}`;
-
-  info.append(name, email, city);
-  div.append(img, info);
-  return div;
-}
-
-function appendUsers(users) {
-  listEl.append(...users.map(createUserElement));
-}
-
-function showMessage(text) {
-  messageEl.textContent = text;
-}
-
-function updateLoadMoreButton() {
-  loadMoreBtn.hidden = skip >= total;
-}
-
-async function loadUsers() {
-  loadMoreBtn.disabled = true;
-  loadMoreBtn.textContent = 'Загрузка...';
-  showMessage('');
-  try {
-    const data = await getUsers(skip);
-    total = data.total;
-    appendUsers(data.users);
-    skip += LIMIT;
-    updateLoadMoreButton();
-  } catch (error) {
-    showMessage(`Не удалось загрузить пользователей. ${error.message}`);
-  } finally {
-    loadMoreBtn.disabled = false;
-    loadMoreBtn.textContent = 'Загрузить ещё';
+    if (items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'Не найдено';
+      block.append(empty);
+    } else {
+      const list = document.createElement('ul');
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.append(li);
+      }
+      block.append(list);
+    }
+    entitiesEl.append(block);
   }
 }
 
-function resetList() {
-  listEl.replaceChildren();
-  skip = 0;
-  total = 0;
+// ========== 2. Очистка ==========
+function cleanText(text) {
+  return text
+    .replace(/<[^>]+>/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/^[ \t]+|[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(STOP_WORDS, '***');
 }
 
-async function runSearch(query) {
-  const requestId = ++searchRequestId;
-  resetList();
+function renderCleaned(original, cleaned) {
+  cleanedEl.textContent = cleaned;
+  const removed = original.length - cleaned.length;
+  statsEl.textContent =
+    `Символов до очистки: ${original.length} | после: ${cleaned.length} | удалено: ${removed}`;
+}
+
+// ========== 3. Живой поиск ==========
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function renderHighlight() {
+  const text = sourceEl.value;
+  const query = searchEl.value;
+  previewEl.textContent = '';
 
   if (query === '') {
-    loadMoreBtn.hidden = false;
-    await loadUsers();
+    previewEl.textContent = text;
+    counterEl.textContent = 'Найдено совпадений: 0';
     return;
   }
 
-  loadMoreBtn.hidden = true;
-  showMessage('Загрузка...');
-  try {
-    const data = await searchUsers(query);
-    if (requestId !== searchRequestId) return;
-    showMessage(data.users.length === 0 ? 'Пользователи не найдены' : '');
-    appendUsers(data.users);
-  } catch (error) {
-    if (requestId !== searchRequestId) return;
-    showMessage(`Ошибка поиска. ${error.message}`);
-  }
-}
+  const flags = caseEl.checked ? 'g' : 'gi';
+  const regex = new RegExp(`(${escapeRegex(query)})`, flags);
+  const parts = text.split(regex);
+  let count = 0;
 
-function openModal() {
-  const overlay = document.createElement('div');
-  Object.assign(overlay.style, {
-    position: 'fixed',
-    inset: '0',
-    background: 'rgba(0, 0, 0, 0.5)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: '1000'
+  parts.forEach((part, index) => {
+    if (index % 2 === 1) {
+      const mark = document.createElement('mark');
+      mark.textContent = part;
+      previewEl.append(mark);
+      count++;
+    } else if (part) {
+      previewEl.append(document.createTextNode(part));
+    }
   });
 
-  const box = document.createElement('div');
-  Object.assign(box.style, {
-    background: '#fff',
-    padding: '20px',
-    borderRadius: '6px',
-    maxWidth: '420px',
-    width: '90%',
-    position: 'relative'
-  });
-
-  const closeBtn = document.createElement('button');
-  closeBtn.textContent = '×';
-  Object.assign(closeBtn.style, {
-    position: 'absolute',
-    top: '10px',
-    right: '10px',
-    cursor: 'pointer'
-  });
-
-  const content = document.createElement('div');
-  content.textContent = 'Загрузка...';
-
-  function onKeydown(event) {
-    if (event.key === 'Escape') close();
-  }
-
-  function close() {
-    overlay.remove();
-    document.removeEventListener('keydown', onKeydown);
-  }
-
-  closeBtn.addEventListener('click', close);
-
-  overlay.addEventListener('click', (event) => {
-    if (event.target === overlay) close();
-  });
-
-  document.addEventListener('keydown', onKeydown);
-
-  box.append(closeBtn, content);
-  overlay.append(box);
-  document.body.append(overlay);
-
-  return { content, close };
+  counterEl.textContent = `Найдено совпадений: ${count}`;
 }
 
-function createRow(label, value) {
-  const p = document.createElement('p');
-  const b = document.createElement('b');
-  b.textContent = `${label}: `;
-  p.append(b, value ?? '—');
-  return p;
-}
-
-async function showUserDetails(id) {
-  const modal = openModal();
-  try {
-    const user = await getUser(id);
-    const title = document.createElement('h2');
-    title.textContent = `${user.firstName} ${user.lastName}`;
-
-    const address = user.address
-      ? `${user.address.country}, ${user.address.city}, ${user.address.address}`
-      : '—';
-
-    modal.content.textContent = '';
-    modal.content.append(
-      title,
-      createRow('Телефон', user.phone),
-      createRow('Возраст', String(user.age)),
-      createRow('Компания', user.company?.name),
-      createRow('Должность', user.company?.title),
-      createRow('Адрес', address)
-    );
-  } catch (error) {
-    modal.content.textContent = `Не удалось загрузить данные пользователя. ${error.message}`;
-  }
-}
-
-loadMoreBtn.addEventListener('click', loadUsers);
-
-searchInput.addEventListener('input', () => {
-  clearTimeout(timerId);
-  timerId = setTimeout(() => {
-    runSearch(searchInput.value.trim());
-  }, 400);
+// ========== Обработчики ==========
+document.getElementById('btn-sample').addEventListener('click', () => {
+  sourceEl.value = SAMPLE_TEXT;
+  renderHighlight();
 });
 
-listEl.addEventListener('click', (event) => {
-  const userEl = event.target.closest('[data-id]');
-  if (!userEl) return;
-  showUserDetails(userEl.dataset.id);
+document.getElementById('btn-parse').addEventListener('click', () => {
+  renderEntities(parseEntities(sourceEl.value));
 });
 
-loadUsers();
+document.getElementById('btn-clean').addEventListener('click', () => {
+  const original = sourceEl.value;
+  renderCleaned(original, cleanText(original));
+});
+
+searchEl.addEventListener('input', renderHighlight);
+caseEl.addEventListener('change', renderHighlight);
+sourceEl.addEventListener('input', renderHighlight);

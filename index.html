@@ -3,16 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Справочник пользователей</title>
+  <title>Анализатор и очиститель текста</title>
   <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
 </head>
 <body>
-  <h1>Справочник пользователей</h1>
+  <h1>Анализатор и очиститель текста (RegExp)</h1>
 
-  <input id="search" type="text" placeholder="Поиск по имени...">
-  <div id="message"></div>
-  <div id="list"></div>
-  <button id="load-more" type="button">Загрузить ещё</button>
+  <section class="panel">
+    <label for="source">Исходный текст</label>
+    <textarea id="source" rows="12" placeholder="Вставьте текст..."></textarea>
+    <div class="buttons">
+      <button type="button" id="btn-sample">Вставить тестовый текст</button>
+      <button type="button" id="btn-parse">Найти данные</button>
+      <button type="button" id="btn-clean">Очистить текст</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>1. Найденные данные</h2>
+    <div id="entities" class="entities"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2. Очищенный текст</h2>
+    <div id="stats" class="stats"></div>
+    <div id="cleaned" class="text-box"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Живой поиск</h2>
+    <div class="search-row">
+      <input type="text" id="search" placeholder="Что искать, например +7 или .com">
+      <label class="checkbox"><input type="checkbox" id="case-sensitive"> Учитывать регистр</label>
+      <span id="counter" class="counter">Найдено совпадений: 0</span>
+    </div>
+    <div id="preview" class="text-box"></div>
+  </section>
+
+  <script src="app.js"></script>
 </body>
 </html>
