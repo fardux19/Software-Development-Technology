@@ -3,70 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Анализатор серверных логов</title>
+  <title>Регистрация и привязка карты</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Анализатор серверных логов (matchAll + именованные группы)</h1>
+  <h1>Регистрация и привязка карты</h1>
 
-  <section class="panel">
-    <label for="logs">Сырые логи</label>
-    <textarea id="logs" rows="10" placeholder="Вставьте логи..."></textarea>
-    <div class="buttons">
-      <button type="button" id="btn-sample">Вставить тестовые логи</button>
-      <button type="button" id="btn-parse">Разобрать логи</button>
-      <button type="button" id="btn-anonymize">Обезличить логи</button>
+  <form id="reg-form" novalidate>
+    <div class="field">
+      <label for="login">Логин</label>
+      <input id="login" name="login" type="text" placeholder="user_2026" autocomplete="off">
+      <div class="error" id="login-error"></div>
     </div>
-  </section>
 
-  <section class="panel">
-    <h2>Сводная статистика</h2>
-    <div id="stats" class="stats">Нажмите «Разобрать логи».</div>
-  </section>
-
-  <section class="panel">
-    <h2>Записи</h2>
-    <div class="filters">
-      <label>Уровень:
-        <select id="filter-level">
-          <option value="all">Все</option>
-          <option value="INFO">INFO</option>
-          <option value="WARN">WARN</option>
-          <option value="ERROR">ERROR</option>
-        </select>
-      </label>
-      <label>Статус:
-        <select id="filter-status">
-          <option value="all">Все</option>
-          <option value="2">2xx</option>
-          <option value="4">4xx</option>
-          <option value="5">5xx</option>
-        </select>
-      </label>
-      <label>Поиск (путь, IP, сообщение):
-        <input type="text" id="filter-search" placeholder="например /api или 10.0.0">
-      </label>
-      <span id="shown" class="shown"></span>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="text" placeholder="name@example.com" autocomplete="off">
+      <div class="error" id="email-error"></div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Время</th><th>Уровень</th><th>IP</th><th>Метод</th>
-          <th>Путь</th><th>Статус</th><th>Время ответа</th><th>Сообщение</th>
-        </tr>
-      </thead>
-      <tbody id="table-body"></tbody>
-    </table>
-  </section>
 
-  <section class="panel">
-    <h2>Обезличенные логи</h2>
-    <div class="buttons">
-      <button type="button" id="btn-copy">Копировать результат</button>
-      <span id="copy-status" class="copy-status"></span>
+    <div class="field">
+      <label for="birthdate">Дата рождения (ДД.ММ.ГГГГ)</label>
+      <input id="birthdate" name="birthdate" type="text" placeholder="03.12.2004" inputmode="numeric" autocomplete="off">
+      <div class="error" id="birthdate-error"></div>
     </div>
-    <div id="anonymized" class="text-box"></div>
-  </section>
+
+    <div class="field">
+      <label for="phone">Телефон</label>
+      <input id="phone" name="phone" type="text" placeholder="+7 (999) 123-45-67" inputmode="tel" autocomplete="off">
+      <div class="error" id="phone-error"></div>
+    </div>
+
+    <div class="field">
+      <label for="card">Номер карты <span id="card-system" class="card-system"></span></label>
+      <input id="card" name="card" type="text" placeholder="1234 5678 9012 3456" inputmode="numeric" autocomplete="off">
+      <div class="error" id="card-error"></div>
+    </div>
+
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="new-password">
+      <div class="error" id="password-error"></div>
+      <ul class="checklist" id="password-checklist">
+        <li data-rule="length">Не менее 8 символов</li>
+        <li data-rule="lower">Строчная латинская буква (a-z)</li>
+        <li data-rule="upper">Заглавная латинская буква (A-Z)</li>
+        <li data-rule="digit">Цифра (0-9)</li>
+        <li data-rule="special">Спецсимвол из !@#$%^&amp;* (без пробелов)</li>
+      </ul>
+      <div class="strength">Сложность: <span id="strength">Слабый</span></div>
+    </div>
+
+    <div class="field">
+      <label for="confirm">Подтверждение пароля</label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password">
+      <div class="error" id="confirm-error"></div>
+    </div>
+
+    <button type="submit">Зарегистрироваться</button>
+  </form>
+
+  <div id="result" class="result" hidden></div>
 
   <script src="app.js"></script>
 </body>
